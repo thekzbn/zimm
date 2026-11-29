@@ -603,7 +603,7 @@ a:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
-/* 3x3 Digit Pad */
+/* 3×3 Digit Pad */
 .zimm-digits {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -611,7 +611,13 @@ a:focus-visible,
 }
 
 .zimm-digit-btn {
+  position: relative;
   min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   font-size: var(--text-lg);
   font-weight: 700;
   border: 1px solid var(--color-borderSubtle);
@@ -623,6 +629,42 @@ a:focus-visible,
               border-color 0.15s var(--ease-snap);
 }
 
+.zimm-digit-btn__num {
+  line-height: 1;
+}
+
+/* Remaining count badge (tabular-nums, --text-xs) */
+.zimm-digit-btn__count {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-textMuted);
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.zimm-digit-btn__count--done {
+  color: var(--color-statusSuccess);
+  opacity: 1;
+}
+
+/* All 9 placed – dim the button */
+.zimm-digit-btn--complete {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+/* Digit-first paint brush active */
+.zimm-digit-btn--paint {
+  background-color: var(--color-brandPrimary);
+  border-color: var(--color-brandPrimary);
+  color: #ffffff;
+}
+
+.zimm-digit-btn--paint .zimm-digit-btn__count {
+  color: rgba(255, 255, 255, 0.75);
+}
+
 .zimm-digit-btn--notes {
   color: var(--color-textMuted);
 }
@@ -630,6 +672,11 @@ a:focus-visible,
 .zimm-digit-btn:hover:not(:disabled) {
   background-color: var(--color-bgSecondary);
   border-color: var(--color-brandPrimary);
+}
+
+.zimm-digit-btn--paint:hover:not(:disabled) {
+  background-color: var(--color-brandHover);
+  border-color: var(--color-brandHover);
 }
 
 /* Primary & Secondary Buttons */

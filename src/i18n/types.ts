@@ -62,6 +62,7 @@ export interface Translations {
     notesHelp: string;
     hintHelp: string;
     shortcutsHelp: string;
+    paintHelp: string;
   };
   modes: {
     soloTitle: string;
