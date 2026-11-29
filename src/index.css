@@ -405,12 +405,15 @@ a:focus-visible,
   grid-template-columns: 1fr;
   gap: var(--space-5);
   align-items: start;
+  align-content: center;
 }
 
 @media (min-width: 820px) {
   .zimm-workspace {
     grid-template-columns: minmax(320px, 468px) 300px;
     justify-content: center;
+    align-items: center;
+    align-content: center;
     gap: var(--space-8);
     padding: var(--space-6) var(--space-5);
   }
