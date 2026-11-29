@@ -85,8 +85,9 @@ zimm/
 │   │   └── retention.ts       # Data retention and purge policy
 │   ├── game/                  # Core game state & mechanics
 │   │   ├── types.ts           # Cell, board, lifecycle types
+│   │   ├── inputState.ts      # Multi-cell selection, paint mode, batch ops, remaining counters
 │   │   ├── pencilNotes.ts     # Isolated candidate scratchpad manager
-│   │   ├── boardState.ts      # Grid matrix mutator and completion check
+│   │   ├── boardState.ts      # Grid matrix mutator, auto-pruning, and completion check
 │   │   ├── moveValidator.ts   # Placement validation
 │   │   └── lifecycle.ts       # Match state machine transitions
 │   ├── server/                # Orchestration and persistence

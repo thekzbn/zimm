@@ -6,19 +6,24 @@ import { PencilNotesDisplay } from './PencilNotesDisplay';
 interface SudokuCellProps {
   cell: BoardCellState;
   isSelected: boolean;
+  /** True when this cell is part of a multi-cell selection (but not the primary focus). */
+  isInMultiSelect?: boolean;
   isPeerOfSelected: boolean;
   isSameDigitAsSelected: boolean;
   isUnitCompleted?: boolean;
-  onClick: (row: number, col: number) => void;
+  onClick: (row: number, col: number, modifiers?: { shift?: boolean; ctrl?: boolean }) => void;
+  onPointerEnter?: (row: number, col: number) => void;
 }
 
 export const SudokuCell: React.FC<SudokuCellProps> = React.memo(({
   cell,
   isSelected,
+  isInMultiSelect = false,
   isPeerOfSelected,
   isSameDigitAsSelected,
   isUnitCompleted = false,
   onClick,
+  onPointerEnter,
 }) => {
   const { tokens } = useTheme();
 
@@ -36,6 +41,9 @@ export const SudokuCell: React.FC<SudokuCellProps> = React.memo(({
     backgroundColor = tokens.bgHighlight;
   } else if (isSelected) {
     backgroundColor = tokens.bgSelected;
+  } else if (isInMultiSelect) {
+    // Multi-select: subtle tint, one step lighter than bgSelected
+    backgroundColor = tokens.bgHighlight;
   } else if (isSameDigitAsSelected && cell.value !== 0) {
     backgroundColor = tokens.bgHighlight;
   } else if (isPeerOfSelected) {
@@ -52,17 +60,28 @@ export const SudokuCell: React.FC<SudokuCellProps> = React.memo(({
   const notesLabel = cell.notes.size > 0 ? `, notes ${Array.from(cell.notes).sort().join(' ')}` : '';
   const ariaLabel = `Row ${cell.row + 1}, Column ${cell.col + 1}${
     cell.value !== 0 ? `, value ${cell.value}` : `, empty${notesLabel}`
-  }`;
+  }${isInMultiSelect ? ', selected' : ''}`;
+
+  const handleClick = (e: React.MouseEvent) => {
+    onClick(cell.row, cell.col, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey });
+  };
+
+  const handlePointerEnter = (e: React.PointerEvent) => {
+    if (e.buttons === 1 && onPointerEnter) {
+      onPointerEnter(cell.row, cell.col);
+    }
+  };
 
   return (
     <button
       type="button"
       role="gridcell"
       tabIndex={-1}
-      aria-selected={isSelected}
+      aria-selected={isSelected || isInMultiSelect}
       aria-label={ariaLabel}
       className={isUnitCompleted ? 'zimm-cell--unit-complete' : undefined}
-      onClick={() => onClick(cell.row, cell.col)}
+      onClick={handleClick}
+      onPointerEnter={handlePointerEnter}
       style={{
         position: 'relative',
         width: '100%',
@@ -77,9 +96,15 @@ export const SudokuCell: React.FC<SudokuCellProps> = React.memo(({
         alignItems: 'center',
         justifyContent: 'center',
         cursor: 'pointer',
-        outline: isSelected ? `2px solid ${tokens.borderFocus}` : 'none',
+        // Primary focus: solid 2px accent outline inset
+        // Multi-select: 1px border tint (numb token, no shadow)
+        outline: isSelected
+          ? `2px solid ${tokens.borderFocus}`
+          : isInMultiSelect
+            ? `1px solid ${tokens.borderAccent}`
+            : 'none',
         outlineOffset: '-2px',
-        zIndex: isSelected ? 2 : 1,
+        zIndex: isSelected ? 2 : isInMultiSelect ? 1 : 1,
         transition: 'background-color 0.15s cubic-bezier(0.57, -0.01, 0.21, 0.89)',
         animationDelay: isUnitCompleted ? `${((cell.row + cell.col) % 9) * 20}ms` : undefined,
       }}

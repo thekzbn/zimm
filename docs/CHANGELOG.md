@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Input Ergonomics & Speed Controls (`feat/input-ergonomics`):**
+  - Multi-cell selection (`selectedCells: Set<number>`) alongside primary focus (`activeCell: number | null`) supporting Shift+Click rectangular extension, Ctrl/Cmd+Click toggling, pointer drag selection, and `Escape` to clear.
+  - Atomic batch note toggling (`batchToggleNote`) and batch erase (`batchEraseCells`) recorded as single undoable history snapshots.
+  - Digit-First ("Paint") mode (`paintDigit: Digit | null`) activated by selecting a keypad digit without an active cell, cancelled via re-tapping the digit or pressing `Escape`.
+  - Keypad remaining digit counters (`computeRemainingDigits`) with `tabular-nums` `--text-xs` badges and completion dimming when all 9 valid instances are placed.
+  - Expanded keyboard acceleration: `Space` (toggle notes), `Shift+1-9` (direct candidate note entry), `WASD`/`HJKL`/Arrows (grid navigation), `U`/`Ctrl+Z`/`Cmd+Z` (undo), `Backspace`/`Delete` (erase), and `Escape` (clear selection / exit paint mode).
+
 ### Changed
 - **Ground-Up UI & UX Redesign (`refactor/ui-redesign`):** Rebuilt the interface with a `chess.com`-inspired persistent left navigation rail on desktop, a dedicated landing page (`LandingView`) prioritising Live Match, a strictly flat 1px-bordered layout, a constrained 4-step prose type scale, inline difficulty tabs and stats above the board, and a `sudoku.com`-style 3x3 digit keypad with Undo/Erase/Notes/Hint actions.
 - **Accessibility & Resilience:** Darkened light-mode `textMuted` (`#5e423e`) and `statusError` (`#821917`) to pass WCAG AA 4.5:1 contrast, added modal focus trapping (`useModalFocusTrap`), `ErrorBoundary` recovery around game views, `tabIndex={0}` grid entry, `role="alert"` on inline errors, and `prefers-reduced-motion` support.
