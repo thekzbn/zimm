@@ -328,7 +328,7 @@ export const SoloGameView: React.FC = () => {
         return;
       }
 
-      if (key === ' ') {
+      if (key === ' ' || key === 'n' || key === 'N') {
         setInputMode((m) => (m === 'value' ? 'notes' : 'value'));
         return;
       }
