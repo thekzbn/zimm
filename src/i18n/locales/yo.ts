@@ -40,9 +40,10 @@ export const yo: Translations = {
   game: {
     cell: 'Àkópọ̀',
     pencilNotes: 'Àkọsílẹ̀ Pẹ́ńsù',
-    notesMode: 'Ipò Pẹ́ńsù',
+    notesMode: 'Àkọsílẹ̀',
     normalMode: 'Ipò Nọ́ḿbà',
     erase: 'Pa rẹ́',
+    undo: 'Dápadà',
     hint: 'Ìmọ̀ràn',
     hintsRemaining: 'Àwọn ìmọ̀ràn tó kù',
     hintCostWarning: 'Lílo ìmọ̀ràn yóò dín iṣẹ́ rẹ kù lórí àbájáde ìdíje.',

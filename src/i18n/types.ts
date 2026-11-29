@@ -43,6 +43,7 @@ export interface Translations {
     notesMode: string;
     normalMode: string;
     erase: string;
+    undo: string;
     hint: string;
     hintsRemaining: string;
     hintCostWarning: string;

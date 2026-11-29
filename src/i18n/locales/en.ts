@@ -40,9 +40,10 @@ export const en: Translations = {
   game: {
     cell: 'Cell',
     pencilNotes: 'Pencil Notes',
-    notesMode: 'Notes Mode',
+    notesMode: 'Notes',
     normalMode: 'Number Mode',
     erase: 'Erase',
+    undo: 'Undo',
     hint: 'Hint',
     hintsRemaining: 'Hints remaining',
     hintCostWarning: 'Using a hint applies a substantial difficulty-adjusted performance penalty.',
