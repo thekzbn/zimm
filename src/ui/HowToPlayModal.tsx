@@ -24,6 +24,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
     { title: t.rules.pencilNotesTitle, body: t.rules.pencilNotesBody },
     { title: t.rules.hintsTitle, body: t.rules.hintsBody },
     { title: t.rules.scoringTitle, body: t.rules.scoringBody },
+    { title: t.rules.soloScoringTitle, body: t.rules.soloScoringBody },
   ];
 
   return (

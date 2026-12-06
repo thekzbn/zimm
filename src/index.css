@@ -919,3 +919,137 @@ a:focus-visible,
     min-height: 48px;
   }
 }
+
+/* ─── Solo Scoring & Personal Records ──────── */
+
+@keyframes zimm-solo-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.zimm-solo-score-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+}
+
+.zimm-solo-score-hero__label {
+  font-size: var(--text-xs);
+  color: var(--color-textMuted);
+  font-weight: 600;
+}
+
+.zimm-solo-score-hero__value {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--color-brandPrimary);
+  font-variant-numeric: tabular-nums;
+}
+
+.zimm-solo-best-note {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-statusSuccess);
+  animation: zimm-solo-reveal 240ms var(--ease-snap) both;
+}
+
+.zimm-solo-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-borderSubtle);
+  border-bottom: 1px solid var(--color-borderSubtle);
+}
+
+.zimm-solo-breakdown__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.zimm-solo-breakdown__key {
+  color: var(--color-textMuted);
+}
+
+.zimm-solo-breakdown__val {
+  font-weight: 600;
+  color: var(--color-textPrimary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.zimm-solo-records {
+  border: 1px solid var(--color-borderSubtle);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bgElevated);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.zimm-solo-records__title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-textPrimary);
+}
+
+.zimm-solo-records__empty {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-textMuted);
+  line-height: var(--lh-normal);
+}
+
+.zimm-solo-records__list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-borderSubtle);
+}
+
+.zimm-solo-records__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--color-borderSubtle);
+  font-size: var(--text-xs);
+}
+
+.zimm-solo-records__row:last-child {
+  border-bottom: none;
+}
+
+.zimm-solo-records__row--active {
+  background-color: var(--color-bgHighlight);
+  border-left: 2px solid var(--color-brandPrimary);
+}
+
+.zimm-solo-records__tier {
+  font-weight: 600;
+  color: var(--color-textPrimary);
+}
+
+.zimm-solo-records__metric {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-textSecondary);
+  font-weight: 600;
+}
+
+.zimm-solo-records__meta {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-textMuted);
+}
