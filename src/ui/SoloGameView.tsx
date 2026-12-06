@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { eventRecorder } from '../fairplay/eventRecorder';
 import {
-  commitDigitToBoard,
   eraseCellFromBoard,
   initializeBoard,
-  isBoardCompleted,
 } from '../game/boardState';
 import {
   InputErgonomicsState,
@@ -29,7 +27,8 @@ import {
   SoloRecordsState,
   soloRecordStore,
 } from '../scoring/recordStore';
-import { calculateSoloScore, SoloScoreResult } from '../scoring/soloScore';
+import { applySoloValuePlacement } from '../scoring/soloCompletion';
+import { SoloScoreResult } from '../scoring/soloScore';
 import { createStagedHint } from '../timely/hintStager';
 import { solveLogically } from '../timely/logicalSolver';
 import { generatePuzzle } from '../timely/pipeline';
@@ -90,6 +89,9 @@ export const SoloGameView: React.FC = () => {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const matchIdRef = useRef<string>(`solo_${Date.now()}`);
+  const elapsedSecondsRef = useRef<number>(0);
+  const mistakesRef = useRef<number>(0);
+  const hintsUsedRef = useRef<number>(0);
 
   // Remaining digit counts derived from board
   const remainingDigits = board.length > 0 ? computeRemainingDigits(board) : null;
@@ -101,6 +103,9 @@ export const SoloGameView: React.FC = () => {
     setHistory([]);
     setInputErgo(createInputState());
     setInputMode('value');
+    elapsedSecondsRef.current = 0;
+    mistakesRef.current = 0;
+    hintsUsedRef.current = 0;
     setElapsedSeconds(0);
     setMistakes(0);
     setHintsUsed(0);
@@ -127,7 +132,11 @@ export const SoloGameView: React.FC = () => {
   useEffect(() => {
     if (isActive) {
       timerRef.current = setInterval(() => {
-        setElapsedSeconds((s) => s + 1);
+        setElapsedSeconds((s) => {
+          const next = s + 1;
+          elapsedSecondsRef.current = next;
+          return next;
+        });
       }, 1000);
     } else if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -137,6 +146,18 @@ export const SoloGameView: React.FC = () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [isActive]);
+
+  const finishSolo = useCallback(
+    (score: SoloScoreResult | null, outcome: RecordSolveOutcome | null) => {
+      setIsActive(false);
+      if (score && outcome) {
+        setSoloResult({ score, outcome });
+      }
+      setShowResult(true);
+      eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'puzzle_completed');
+    },
+    [],
+  );
 
   // ── Cell selection handlers ────────────────────────────────────────────
 
@@ -156,48 +177,46 @@ export const SoloGameView: React.FC = () => {
         return;
       }
 
-      const isCorrect = puzzle.solutionGrid[row][col] === digit;
       setHistory((prev) => [...prev, cloneBoard(board)]);
-      const updatedBoard = commitDigitToBoard(board, row, col, digit, isCorrect);
-      setBoard(updatedBoard);
+      const result = applySoloValuePlacement({
+        board,
+        solutionGrid: puzzle.solutionGrid,
+        row,
+        col,
+        digit,
+        tier,
+        solveDurationSeconds: elapsedSecondsRef.current,
+        mistakesCount: mistakesRef.current,
+        hintsUsedCount: hintsUsedRef.current,
+        recordStore: soloRecordStore,
+      });
+      setBoard(result.updatedBoard);
 
-      if (isCorrect) {
+      if (result.isCorrect) {
         eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_placed', {
           cell: { row, col },
           digit,
         });
 
-        const completed = getCompletedUnitCells(updatedBoard, row, col);
+        const completed = getCompletedUnitCells(result.updatedBoard, row, col);
         if (completed.size > 0) {
           setCompletedUnitCells(completed);
           setTimeout(() => setCompletedUnitCells(new Set()), 650);
         }
 
-        if (isBoardCompleted(updatedBoard, puzzle.solutionGrid)) {
-          setIsActive(false);
-          const score = calculateSoloScore({
-            tier,
-            solveDurationSeconds: elapsedSeconds,
-            mistakesCount: mistakes,
-            hintsUsedCount: hintsUsed,
-            completed: true,
-          });
-          if (score) {
-            const outcome = soloRecordStore.recordSolve(score, true);
-            setSoloResult({ score, outcome });
-          }
-          setShowResult(true);
-          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'puzzle_completed');
+        if (result.completed) {
+          finishSolo(result.score, result.outcome);
         }
       } else {
-        setMistakes((m) => m + 1);
+        mistakesRef.current += 1;
+        setMistakes(mistakesRef.current);
         eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'mistake_incurred', {
           cell: { row, col },
           digit,
         });
       }
     },
-    [puzzle, isActive, board, tier, elapsedSeconds, mistakes, hintsUsed],
+    [puzzle, isActive, board, tier, finishSolo],
   );
 
   const handleCellSelect = useCallback(
@@ -262,41 +281,10 @@ export const SoloGameView: React.FC = () => {
       // Value placement is only valid for a single active cell
       if (effectiveCells.length === 1) {
         const { row, col } = cellCoord(effectiveCells[0]);
-        const cell = board[row][col];
-        if (cell.isGiven) return;
-
-        const isCorrect = puzzle.solutionGrid[row][col] === digit;
-        setHistory((prev) => [...prev, cloneBoard(board)]);
-        const updatedBoard = commitDigitToBoard(board, row, col, digit, isCorrect);
-        setBoard(updatedBoard);
-
-        if (isCorrect) {
-          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_placed', {
-            cell: { row, col },
-            digit,
-          });
-
-          const completed = getCompletedUnitCells(updatedBoard, row, col);
-          if (completed.size > 0) {
-            setCompletedUnitCells(completed);
-            setTimeout(() => setCompletedUnitCells(new Set()), 650);
-          }
-
-          if (isBoardCompleted(updatedBoard, puzzle.solutionGrid)) {
-            setIsActive(false);
-            setShowResult(true);
-            eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'puzzle_completed');
-          }
-        } else {
-          setMistakes((m) => m + 1);
-          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'mistake_incurred', {
-            cell: { row, col },
-            digit,
-          });
-        }
+        applyDigitToCell(row, col, digit, false);
       }
     },
-    [inputErgo, puzzle, isActive, board, inputMode],
+    [inputErgo, puzzle, isActive, board, inputMode, applyDigitToCell],
   );
 
   // ── Erase (single or batch) ────────────────────────────────────────────
@@ -417,7 +405,8 @@ export const SoloGameView: React.FC = () => {
     const nextDeduction = validation.deductionLog[0];
 
     if (nextDeduction) {
-      setHintsUsed((h) => h + 1);
+      hintsUsedRef.current += 1;
+      setHintsUsed(hintsUsedRef.current);
       setHintStage(1);
       const staged = createStagedHint(nextDeduction, 1);
       setCurrentHint(staged);
@@ -545,9 +534,11 @@ export const SoloGameView: React.FC = () => {
                       {rec.bestScore !== null ? rec.bestScore.toLocaleString() : '—'}
                     </span>
                     <span className="zimm-solo-records__meta">
-                      {formatRecordTime(rec.fastestTimeSeconds)}
+                      {rec.fastestTimeSeconds !== null
+                        ? `${t.soloScore.fastestTime}: ${formatRecordTime(rec.fastestTimeSeconds)}`
+                        : '—'}
                       {rec.currentCleanStreak > 0
-                        ? ` · ${rec.currentCleanStreak}`
+                        ? ` · ${t.soloScore.cleanStreak}: ${rec.currentCleanStreak}`
                         : ''}
                     </span>
                   </div>

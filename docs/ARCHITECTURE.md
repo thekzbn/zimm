@@ -98,6 +98,7 @@ zimm/
 │   ├── scoring/               # Solo Play scoring & personal records (isolated from rating)
 │   │   ├── config.ts          # Tunable base points, speed bounds, clean bonus, score ceiling
 │   │   ├── soloScore.ts       # Pure solo score calculator reusing performance normalization
+│   │   ├── soloCompletion.ts  # Shared value-placement & completion handler for Solo Play
 │   │   └── recordStore.ts     # Versioned localStorage personal records & 50-entry history
 │   ├── i18n/                  # Localization (English & Yoruba)
 │   │   ├── types.ts           # Translation dictionary types

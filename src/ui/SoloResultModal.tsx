@@ -62,12 +62,10 @@ export const SoloResultModal: React.FC<SoloResultModalProps> = ({
           <span className="zimm-solo-score-hero__value">
             {scoreResult.score.toLocaleString()}
           </span>
-          {recordOutcome.isNewBestScore && (
+          {recordOutcome.isNewBestScore && recordOutcome.previousBestScore !== null && (
             <span className="zimm-solo-best-note">
-              {t.soloScore.newPersonalBest}
-              {recordOutcome.previousBestScore !== null
-                ? ` (${t.soloScore.previousBest}: ${recordOutcome.previousBestScore.toLocaleString()})`
-                : ''}
+              {t.soloScore.newPersonalBest} ({t.soloScore.previousBest}:{' '}
+              {recordOutcome.previousBestScore.toLocaleString()})
             </span>
           )}
         </div>
@@ -83,8 +81,13 @@ export const SoloResultModal: React.FC<SoloResultModalProps> = ({
           <div className="zimm-solo-breakdown__row">
             <span className="zimm-solo-breakdown__key">{t.soloScore.timeVsTarget}</span>
             <span className="zimm-solo-breakdown__val">
-              {formatDuration(scoreResult.rawSpeedSeconds)} /{' '}
-              {formatDuration(scoreResult.expectedBenchmarkSeconds)} (×
+              {formatDuration(scoreResult.rawSpeedSeconds)}
+              {scoreResult.effectiveSolveTimeSeconds > scoreResult.rawSpeedSeconds
+                ? ` (${t.soloScore.effectiveTimeShort} ${formatDuration(
+                    scoreResult.effectiveSolveTimeSeconds
+                  )})`
+                : ''}{' '}
+              / {formatDuration(scoreResult.expectedBenchmarkSeconds)} (×
               {scoreResult.speedFactor.toFixed(2)})
             </span>
           </div>
@@ -114,14 +117,6 @@ export const SoloResultModal: React.FC<SoloResultModalProps> = ({
             onClick={onPlayAgain}
           >
             {t.result.playAgain}
-          </button>
-          <button
-            type="button"
-            className="zimm-btn-secondary"
-            style={{ width: 'auto' }}
-            onClick={onClose}
-          >
-            {t.common.close}
           </button>
         </div>
       </div>

@@ -141,18 +141,16 @@ export interface Translations {
     previousBest: string;
     basePoints: string;
     timeVsTarget: string;
-    speedFactor: string;
+    effectiveTimeShort: string;
     cleanBonus: string;
     cleanApplied: string;
     cleanNotApplied: string;
     penaltiesSummary: string;
     recordsTitle: string;
     recordsEmpty: string;
-    recordsLoading: string;
     recordsStorageError: string;
     fastestTime: string;
     cleanStreak: string;
-    solvesCount: string;
   };
   about: {
     title: string;
