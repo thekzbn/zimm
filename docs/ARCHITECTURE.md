@@ -46,6 +46,7 @@ zimm/
 │   ├── ARCHITECTURE.md
 │   ├── TIMELY_TECHNICAL_REFERENCE.md
 │   ├── ENDGAME_TECHNICAL_REFERENCE.md
+│   ├── SOLO_SCORING_REFERENCE.md
 │   ├── MAINTAINER_RESERVE_POOL.md
 │   ├── FAIR_PLAY_AND_INTEGRITY.md
 │   ├── LOCALIZATION_GLOSSARY.md
@@ -94,6 +95,10 @@ zimm/
 │   │   ├── types.ts           # Session and async challenge types
 │   │   ├── matchStore.ts      # LocalStorage & memory ledger
 │   │   └── orchestrator.ts    # Live & async match coordinator
+│   ├── scoring/               # Solo Play scoring & personal records (isolated from rating)
+│   │   ├── config.ts          # Tunable base points, speed bounds, clean bonus, score ceiling
+│   │   ├── soloScore.ts       # Pure solo score calculator reusing performance normalization
+│   │   └── recordStore.ts     # Versioned localStorage personal records & 50-entry history
 │   ├── i18n/                  # Localization (English & Yoruba)
 │   │   ├── types.ts           # Translation dictionary types
 │   │   ├── locales/en.ts      # English translation dictionary
@@ -115,6 +120,7 @@ zimm/
 │   │   ├── LiveMatchView.tsx
 │   │   ├── AsyncMatchView.tsx
 │   │   ├── MatchResultModal.tsx
+│   │   ├── SoloResultModal.tsx
 │   │   ├── ReviewQueueView.tsx
 │   │   ├── SimulationModal.tsx
 │   │   ├── HowToPlayModal.tsx # Overlay guide modal (preserves active game state)
