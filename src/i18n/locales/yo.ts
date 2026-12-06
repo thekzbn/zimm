@@ -61,7 +61,8 @@ export const yo: Translations = {
     inputModeLabel: 'Ọ̀nà ìkọ̀wé',
     notesHelp: 'Àkọsílẹ̀ fẹ́ẹ́rẹ́fẹ́. Kì í kà sí àṣìṣe tàbí kó yí ìpele ìdíje rẹ padà.',
     hintHelp: 'Ìmọ̀ràn mẹ́ta ló pọ̀ jù. Ìmọ̀ràn kọ̀ọ̀kan yóò dín àbájáde iṣẹ́ rẹ kù.',
-    shortcutsHelp: 'Bọ́tìnì: Ọfà láti rìn, 1-9 láti kọ, Del láti pa rẹ́, N fún àkọsílẹ̀, H fún ìmọ̀ràn.',
+    shortcutsHelp: 'Bọ́tìnì: Ọfà/WASD/HJKL láti rìn · 1-9 láti kọ · Del láti pa rẹ́ · Space/N fún àkọsílẹ̀ · Shift+1-9 fún àkọsílẹ̀ tààrà · U láti dápadà.',
+    paintHelp: 'Ipò àwòpìntì: tẹ àwọn àkópọ̀ láti fi nọ́ḿbà tó ń ṣiṣẹ́ sínú rẹ̀. Tẹ nọ́ḿbà náà lẹ́ẹ̀kan sí tàbí tẹ Escape láti jáde.',
   },
   modes: {
     soloTitle: 'Ìdánrawò Nìkan',

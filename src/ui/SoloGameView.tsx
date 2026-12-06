@@ -6,7 +6,22 @@ import {
   initializeBoard,
   isBoardCompleted,
 } from '../game/boardState';
-import { toggleCellNote } from '../game/pencilNotes';
+import {
+  InputErgonomicsState,
+  activatePaintDigit,
+  addCellToSelection,
+  batchEraseCells,
+  batchToggleNote,
+  cellCoord,
+  clearSelection,
+  computeRemainingDigits,
+  createInputState,
+  extendSelectionTo,
+  getEffectiveCells,
+  navigateCell,
+  selectSingleCell,
+  toggleCellInSelection,
+} from '../game/inputState';
 import { BoardMatrix, InputMode } from '../game/types';
 import { useI18n } from '../i18n/i18nContext';
 import { createStagedHint } from '../timely/hintStager';
@@ -34,7 +49,14 @@ export const SoloGameView: React.FC = () => {
   const [board, setBoard] = useState<BoardMatrix>([]);
   const [history, setHistory] = useState<BoardMatrix[]>([]);
   const [completedUnitCells, setCompletedUnitCells] = useState<Set<string>>(new Set());
-  const [selectedCell, setSelectedCell] = useState<CellCoord | null>(null);
+
+  // ── Input ergonomics state ─────────────────────────────────────────────
+  const [inputErgo, setInputErgo] = useState<InputErgonomicsState>(createInputState);
+
+  // Derived: legacy single-cell coordinate for components that still expect it
+  const selectedCell: CellCoord | null =
+    inputErgo.activeCell !== null ? cellCoord(inputErgo.activeCell) : null;
+
   const [inputMode, setInputMode] = useState<InputMode>('value');
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [isActive, setIsActive] = useState<boolean>(false);
@@ -47,12 +69,15 @@ export const SoloGameView: React.FC = () => {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const matchIdRef = useRef<string>(`solo_${Date.now()}`);
 
+  // Remaining digit counts derived from board
+  const remainingDigits = board.length > 0 ? computeRemainingDigits(board) : null;
+
   const startNewGame = useCallback((selectedTier: DifficultyTier) => {
     const newPuzzle = generatePuzzle(selectedTier);
     setPuzzle(newPuzzle);
     setBoard(initializeBoard(newPuzzle.initialGrid));
     setHistory([]);
-    setSelectedCell(null);
+    setInputErgo(createInputState());
     setInputMode('value');
     setElapsedSeconds(0);
     setMistakes(0);
@@ -83,42 +108,32 @@ export const SoloGameView: React.FC = () => {
     };
   }, [isActive]);
 
-  const handleCellSelect = useCallback((r: number, c: number) => {
-    setSelectedCell({ row: r, col: c });
-  }, []);
+  // ── Cell selection handlers ────────────────────────────────────────────
 
-  const handleUndo = useCallback(() => {
-    if (!isActive || history.length === 0) return;
-    const previous = history[history.length - 1];
-    setHistory((prev) => prev.slice(0, -1));
-    setBoard(previous);
-  }, [isActive, history]);
-
-  const handleDigitInput = useCallback(
-    (digit: Digit) => {
-      if (!selectedCell || !puzzle || !isActive) return;
-      const { row, col } = selectedCell;
+  const applyDigitToCell = useCallback(
+    (row: number, col: number, digit: Digit, isNotes: boolean) => {
+      if (!puzzle || !isActive) return;
       const cell = board[row][col];
       if (cell.isGiven) return;
 
-      setHistory((prev) => [...prev, cloneBoard(board)]);
-
-      if (inputMode === 'notes') {
-        setBoard((prev) => toggleCellNote(prev, row, col, digit));
+      if (isNotes) {
+        setHistory((prev) => [...prev, cloneBoard(board)]);
+        setBoard((prev) => batchToggleNote(prev, [row * 9 + col], digit));
         eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'note_toggled', {
-          cell: selectedCell,
+          cell: { row, col },
           digit,
         });
         return;
       }
 
       const isCorrect = puzzle.solutionGrid[row][col] === digit;
+      setHistory((prev) => [...prev, cloneBoard(board)]);
       const updatedBoard = commitDigitToBoard(board, row, col, digit, isCorrect);
       setBoard(updatedBoard);
 
       if (isCorrect) {
         eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_placed', {
-          cell: selectedCell,
+          cell: { row, col },
           digit,
         });
 
@@ -136,25 +151,222 @@ export const SoloGameView: React.FC = () => {
       } else {
         setMistakes((m) => m + 1);
         eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'mistake_incurred', {
-          cell: selectedCell,
+          cell: { row, col },
           digit,
         });
       }
     },
-    [selectedCell, puzzle, isActive, board, inputMode]
+    [puzzle, isActive, board],
   );
 
+  const handleCellSelect = useCallback(
+    (r: number, c: number, modifiers?: { shift?: boolean; ctrl?: boolean }) => {
+      if (modifiers?.shift) {
+        setInputErgo((s) => extendSelectionTo(s, r, c));
+      } else if (modifiers?.ctrl) {
+        setInputErgo((s) => toggleCellInSelection(s, r, c));
+      } else if (inputErgo.paintDigit !== null) {
+        const paint = inputErgo.paintDigit;
+        setInputErgo((s) => ({
+          activeCell: r * 9 + c,
+          selectedCells: new Set(),
+          paintDigit: s.paintDigit,
+        }));
+        applyDigitToCell(r, c, paint, inputMode === 'notes');
+      } else {
+        setInputErgo((s) => selectSingleCell(s, r, c));
+      }
+    },
+    [inputErgo.paintDigit, inputMode, applyDigitToCell],
+  );
+
+  const handleCellDragAdd = useCallback((r: number, c: number) => {
+    setInputErgo((s) => addCellToSelection(s, r, c));
+  }, []);
+
+  // ── Undo ──────────────────────────────────────────────────────────────
+
+  const handleUndo = useCallback(() => {
+    if (!isActive || history.length === 0) return;
+    const previous = history[history.length - 1];
+    setHistory((prev) => prev.slice(0, -1));
+    setBoard(previous);
+  }, [isActive, history]);
+
+  // ── Digit input (single cell or batch) ────────────────────────────────
+
+  const handleDigitInput = useCallback(
+    (digit: Digit, forceNotes?: boolean) => {
+      if (!puzzle || !isActive) return;
+
+      const effectiveCells = getEffectiveCells(inputErgo);
+      if (effectiveCells.length === 0) {
+        // No cell selected – activate paint mode for the digit
+        setInputErgo((s) => activatePaintDigit(s, digit));
+        return;
+      }
+
+      const isNotes = forceNotes || inputMode === 'notes';
+
+      // Batch note toggle (multi-selection or notes mode on single cell)
+      if (isNotes) {
+        setHistory((prev) => [...prev, cloneBoard(board)]);
+        setBoard((prev) => batchToggleNote(prev, effectiveCells, digit));
+        eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'note_toggled', {
+          digit,
+        });
+        return;
+      }
+
+      // Value placement is only valid for a single active cell
+      if (effectiveCells.length === 1) {
+        const { row, col } = cellCoord(effectiveCells[0]);
+        const cell = board[row][col];
+        if (cell.isGiven) return;
+
+        const isCorrect = puzzle.solutionGrid[row][col] === digit;
+        setHistory((prev) => [...prev, cloneBoard(board)]);
+        const updatedBoard = commitDigitToBoard(board, row, col, digit, isCorrect);
+        setBoard(updatedBoard);
+
+        if (isCorrect) {
+          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_placed', {
+            cell: { row, col },
+            digit,
+          });
+
+          const completed = getCompletedUnitCells(updatedBoard, row, col);
+          if (completed.size > 0) {
+            setCompletedUnitCells(completed);
+            setTimeout(() => setCompletedUnitCells(new Set()), 650);
+          }
+
+          if (isBoardCompleted(updatedBoard, puzzle.solutionGrid)) {
+            setIsActive(false);
+            setShowResult(true);
+            eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'puzzle_completed');
+          }
+        } else {
+          setMistakes((m) => m + 1);
+          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'mistake_incurred', {
+            cell: { row, col },
+            digit,
+          });
+        }
+      }
+    },
+    [inputErgo, puzzle, isActive, board, inputMode],
+  );
+
+  // ── Erase (single or batch) ────────────────────────────────────────────
+
   const handleErase = useCallback(() => {
-    if (!selectedCell || !isActive) return;
-    const cell = board[selectedCell.row][selectedCell.col];
+    if (!isActive) return;
+
+    const effectiveCells = getEffectiveCells(inputErgo);
+    if (effectiveCells.length === 0) return;
+
+    if (effectiveCells.length > 1) {
+      const hasAnything = effectiveCells.some((idx) => {
+        const { row, col } = cellCoord(idx);
+        const cell = board[row][col];
+        return !cell.isGiven && (cell.value !== 0 || cell.notes.size > 0);
+      });
+      if (!hasAnything) return;
+
+      setHistory((prev) => [...prev, cloneBoard(board)]);
+      setBoard((prev) => batchEraseCells(prev, effectiveCells));
+      eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_erased');
+      return;
+    }
+
+    // Single cell
+    const { row, col } = cellCoord(effectiveCells[0]);
+    const cell = board[row][col];
     if (cell.isGiven || (cell.value === 0 && cell.notes.size === 0)) return;
 
     setHistory((prev) => [...prev, cloneBoard(board)]);
-    setBoard((prev) => eraseCellFromBoard(prev, selectedCell.row, selectedCell.col));
+    setBoard((prev) => eraseCellFromBoard(prev, row, col));
     eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_erased', {
-      cell: selectedCell,
+      cell: { row, col },
     });
-  }, [selectedCell, isActive, board]);
+  }, [inputErgo, isActive, board]);
+
+  // ── Keypad digit click (may activate paint brush) ─────────────────────
+
+  const handleDigitButtonClick = useCallback(
+    (digit: Digit) => {
+      if (inputErgo.paintDigit !== null) {
+        // Tapping active paint digit cancels; tapping another switches brush
+        setInputErgo((s) => activatePaintDigit(s, digit));
+        return;
+      }
+      const effectiveCells = getEffectiveCells(inputErgo);
+      if (effectiveCells.length === 0) {
+        // Toggle paint brush
+        setInputErgo((s) => activatePaintDigit(s, digit));
+        return;
+      }
+      handleDigitInput(digit);
+    },
+    [inputErgo, handleDigitInput],
+  );
+
+  // ── Keyboard handler (passed down to SudokuGrid) ───────────────────────
+
+  const handleKeyboardInput = useCallback(
+    (key: string, modifiers: { shift: boolean; ctrl: boolean; meta: boolean }) => {
+      if (!isActive) return;
+
+      if ((modifiers.ctrl || modifiers.meta) && key.toLowerCase() === 'z') {
+        handleUndo();
+        return;
+      }
+
+      if (key === 'Escape') {
+        setInputErgo((s) => clearSelection(s));
+        return;
+      }
+
+      if (key === ' ' || key === 'n' || key === 'N') {
+        setInputMode((m) => (m === 'value' ? 'notes' : 'value'));
+        return;
+      }
+
+      if (key === 'u' || key === 'U') {
+        handleUndo();
+        return;
+      }
+
+      const navMap: Record<string, Parameters<typeof navigateCell>[1]> = {
+        ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+        w: 'up', W: 'up', s: 'down', S: 'down',
+        a: 'left', A: 'left', d: 'right', D: 'right',
+        h: 'left', H: 'left', j: 'down', J: 'down',
+        k: 'up', K: 'up', l: 'right', L: 'right',
+      };
+      if (navMap[key]) {
+        setInputErgo((s) =>
+          s.activeCell === null ? { ...s, activeCell: 0 } : navigateCell(s, navMap[key]),
+        );
+        return;
+      }
+
+      if (key === 'Backspace' || key === 'Delete' || key === '0') {
+        handleErase();
+        return;
+      }
+
+      if (/^[1-9]$/.test(key)) {
+        const digit = parseInt(key, 10) as Digit;
+        handleDigitInput(digit, modifiers.shift || undefined);
+        return;
+      }
+    },
+    [isActive, handleUndo, handleErase, handleDigitInput],
+  );
+
+  // ── Hint request ──────────────────────────────────────────────────────
 
   const handleRequestHint = useCallback(() => {
     if (!puzzle || !isActive || hintsUsed >= 3) return;
@@ -168,7 +380,8 @@ export const SoloGameView: React.FC = () => {
       setHintStage(1);
       const staged = createStagedHint(nextDeduction, 1);
       setCurrentHint(staged);
-      setSelectedCell(nextDeduction.targetCell);
+      const { row, col } = nextDeduction.targetCell;
+      setInputErgo((s) => selectSingleCell(s, row, col));
 
       eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'hint_requested', {
         cell: nextDeduction.targetCell,
@@ -217,13 +430,16 @@ export const SoloGameView: React.FC = () => {
             <SudokuGrid
               board={board}
               selectedCell={selectedCell}
+              selectedCells={inputErgo.selectedCells}
               completedUnitCells={completedUnitCells}
               onSelectCell={handleCellSelect}
+              onCellDragAdd={handleCellDragAdd}
               onDigitInput={handleDigitInput}
               onErase={handleErase}
               onUndo={handleUndo}
               onToggleNotesMode={() => setInputMode((m) => (m === 'value' ? 'notes' : 'value'))}
               onRequestHint={handleRequestHint}
+              onKeyboardInput={handleKeyboardInput}
             />
           )}
         </div>
@@ -239,7 +455,7 @@ export const SoloGameView: React.FC = () => {
         <Keypad
           inputMode={inputMode}
           onToggleInputMode={() => setInputMode((m) => (m === 'value' ? 'notes' : 'value'))}
-          onDigitClick={handleDigitInput}
+          onDigitClick={handleDigitButtonClick}
           onEraseClick={handleErase}
           onUndoClick={handleUndo}
           canUndo={history.length > 0 && isActive}
@@ -248,6 +464,8 @@ export const SoloGameView: React.FC = () => {
           maxHints={3}
           onPrimaryAction={() => startNewGame(tier)}
           primaryActionLabel={t.game.newPuzzle}
+          remainingDigits={remainingDigits}
+          paintDigit={inputErgo.paintDigit}
         />
       </div>
 

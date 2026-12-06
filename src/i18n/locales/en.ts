@@ -61,7 +61,8 @@ export const en: Translations = {
     inputModeLabel: 'Input mode',
     notesHelp: 'Scratchpad candidates. Never counts as a mistake or affects your rating.',
     hintHelp: 'Up to 3 staged hints per game. Each hint reduces your normalised score.',
-    shortcutsHelp: 'Keys: Arrows to move, 1-9 to enter, Del to erase, N for notes, H for hint.',
+    shortcutsHelp: 'Keys: Arrows/WASD/HJKL to move · 1-9 to enter · Del to erase · Space/N for notes · Shift+1-9 for direct note · U to undo.',
+    paintHelp: 'Paint mode: tap cells to place the active digit. Tap the digit again or press Escape to exit.',
   },
   modes: {
     soloTitle: 'Solo Play',
