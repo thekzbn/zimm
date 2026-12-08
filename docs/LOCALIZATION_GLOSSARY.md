@@ -47,6 +47,10 @@ Subdots under letters (`ẹ`, `ọ`, `ṣ`) denote open vowels and the postalveo
 | **Rating** | Ìpele Ìdíje | Player competition rating |
 | **Forfeit** | Ju Ọwọ́ Sílẹ̀ | Conceding an in-progress match |
 | **Challenge Code** | Kóòdù Ìpèníjà | 6-character asynchronous match identifier |
+| **Score** | Àmì Àbájáde | Solo Play points (0–10,000); distinct from competitive Rating |
+| **Personal Best** | Àmì Tó Ga Jù Lọ | Highest solo score achieved for a difficulty tier |
+| **Clean Bonus** | Àfikún Àìṣàṣìṣe | 1.5x solo score multiplier for zero mistakes and zero hints |
+| **Clean Streak** | Ìtẹ̀síwájú Àìṣàṣìṣe | Consecutive clean solo solves in a tier |
 | **Maintainer Console**| Ojú Ìtọ́jú Ètò | Administrative and simulation dashboard |
 
 ---
