@@ -30,4 +30,8 @@ export const GLOSSARY: GlossaryEntry[] = [
   { en: 'Rating', yo: 'Ìpele Ìdíje', context: 'Player competition rating score' },
   { en: 'Forfeit', yo: 'Ju Ọwọ́ Sílẹ̀', context: 'Voluntary match resignation' },
   { en: 'Challenge Code', yo: 'Kóòdù Ìpèníjà', context: 'Identifier for async match' },
+  { en: 'Score', yo: 'Àmì Àbájáde', context: 'Solo Play points (0–10,000); distinct from competitive Rating' },
+  { en: 'Personal Best', yo: 'Àmì Tó Ga Jù Lọ', context: 'Highest solo score achieved for a difficulty tier' },
+  { en: 'Clean Bonus', yo: 'Àfikún Àìṣàṣìṣe', context: '1.5x solo score multiplier for zero mistakes and zero hints' },
+  { en: 'Clean Streak', yo: 'Ìtẹ̀síwájú Àìṣàṣìṣe', context: 'Consecutive clean solo solves in a tier' },
 ];

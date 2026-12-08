@@ -131,6 +131,26 @@ export interface Translations {
     hintsBody: string;
     scoringTitle: string;
     scoringBody: string;
+    soloScoringTitle: string;
+    soloScoringBody: string;
+  };
+  soloScore: {
+    scoreLabel: string;
+    bestLabel: string;
+    newPersonalBest: string;
+    previousBest: string;
+    basePoints: string;
+    timeVsTarget: string;
+    effectiveTimeShort: string;
+    cleanBonus: string;
+    cleanApplied: string;
+    cleanNotApplied: string;
+    penaltiesSummary: string;
+    recordsTitle: string;
+    recordsEmpty: string;
+    recordsStorageError: string;
+    fastestTime: string;
+    cleanStreak: string;
   };
   about: {
     title: string;

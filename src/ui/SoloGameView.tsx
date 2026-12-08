@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { eventRecorder } from '../fairplay/eventRecorder';
 import {
-  commitDigitToBoard,
   eraseCellFromBoard,
   initializeBoard,
-  isBoardCompleted,
 } from '../game/boardState';
 import {
   InputErgonomicsState,
@@ -24,16 +22,33 @@ import {
 } from '../game/inputState';
 import { BoardMatrix, InputMode } from '../game/types';
 import { useI18n } from '../i18n/i18nContext';
+import {
+  RecordSolveOutcome,
+  SoloRecordsState,
+  soloRecordStore,
+} from '../scoring/recordStore';
+import { applySoloValuePlacement } from '../scoring/soloCompletion';
+import { SoloScoreResult } from '../scoring/soloScore';
 import { createStagedHint } from '../timely/hintStager';
 import { solveLogically } from '../timely/logicalSolver';
 import { generatePuzzle } from '../timely/pipeline';
 import { CellCoord, DifficultyTier, Digit, GeneratedPuzzle, StagedHint } from '../timely/types';
 import { HintModal } from './HintModal';
 import { Keypad } from './Keypad';
-import { MatchResultModal } from './MatchResultModal';
 import { MatchTimer } from './MatchTimer';
+import { SoloResultModal } from './SoloResultModal';
 import { SudokuGrid } from './SudokuGrid';
 import { getCompletedUnitCells } from './unitCompletion';
+
+const ALL_TIERS: DifficultyTier[] = ['beginner', 'intermediate', 'advanced', 'expert'];
+
+function formatRecordTime(seconds: number | null): string {
+  if (seconds === null) return '—';
+  const rounded = Math.max(0, Math.round(seconds));
+  const mins = Math.floor(rounded / 60);
+  const secs = rounded % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
 
 function cloneBoard(matrix: BoardMatrix): BoardMatrix {
   return matrix.map((row) =>
@@ -65,9 +80,18 @@ export const SoloGameView: React.FC = () => {
   const [currentHint, setCurrentHint] = useState<StagedHint | null>(null);
   const [hintStage, setHintStage] = useState<1 | 2 | 3>(1);
   const [showResult, setShowResult] = useState<boolean>(false);
+  const [soloResult, setSoloResult] = useState<{
+    score: SoloScoreResult;
+    outcome: RecordSolveOutcome;
+  } | null>(null);
+  const [records, setRecords] = useState<SoloRecordsState>(() => soloRecordStore.getState());
+  const [storageError, setStorageError] = useState<boolean>(() => soloRecordStore.hasStorageError());
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const matchIdRef = useRef<string>(`solo_${Date.now()}`);
+  const elapsedSecondsRef = useRef<number>(0);
+  const mistakesRef = useRef<number>(0);
+  const hintsUsedRef = useRef<number>(0);
 
   // Remaining digit counts derived from board
   const remainingDigits = board.length > 0 ? computeRemainingDigits(board) : null;
@@ -79,11 +103,15 @@ export const SoloGameView: React.FC = () => {
     setHistory([]);
     setInputErgo(createInputState());
     setInputMode('value');
+    elapsedSecondsRef.current = 0;
+    mistakesRef.current = 0;
+    hintsUsedRef.current = 0;
     setElapsedSeconds(0);
     setMistakes(0);
     setHintsUsed(0);
     setCurrentHint(null);
     setShowResult(false);
+    setSoloResult(null);
     setIsActive(true);
 
     matchIdRef.current = `solo_${Date.now()}`;
@@ -95,9 +123,20 @@ export const SoloGameView: React.FC = () => {
   }, [tier, startNewGame]);
 
   useEffect(() => {
+    return soloRecordStore.subscribe(() => {
+      setRecords(soloRecordStore.getState());
+      setStorageError(soloRecordStore.hasStorageError());
+    });
+  }, []);
+
+  useEffect(() => {
     if (isActive) {
       timerRef.current = setInterval(() => {
-        setElapsedSeconds((s) => s + 1);
+        setElapsedSeconds((s) => {
+          const next = s + 1;
+          elapsedSecondsRef.current = next;
+          return next;
+        });
       }, 1000);
     } else if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -107,6 +146,18 @@ export const SoloGameView: React.FC = () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [isActive]);
+
+  const finishSolo = useCallback(
+    (score: SoloScoreResult | null, outcome: RecordSolveOutcome | null) => {
+      setIsActive(false);
+      if (score && outcome) {
+        setSoloResult({ score, outcome });
+      }
+      setShowResult(true);
+      eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'puzzle_completed');
+    },
+    [],
+  );
 
   // ── Cell selection handlers ────────────────────────────────────────────
 
@@ -126,37 +177,46 @@ export const SoloGameView: React.FC = () => {
         return;
       }
 
-      const isCorrect = puzzle.solutionGrid[row][col] === digit;
       setHistory((prev) => [...prev, cloneBoard(board)]);
-      const updatedBoard = commitDigitToBoard(board, row, col, digit, isCorrect);
-      setBoard(updatedBoard);
+      const result = applySoloValuePlacement({
+        board,
+        solutionGrid: puzzle.solutionGrid,
+        row,
+        col,
+        digit,
+        tier,
+        solveDurationSeconds: elapsedSecondsRef.current,
+        mistakesCount: mistakesRef.current,
+        hintsUsedCount: hintsUsedRef.current,
+        recordStore: soloRecordStore,
+      });
+      setBoard(result.updatedBoard);
 
-      if (isCorrect) {
+      if (result.isCorrect) {
         eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_placed', {
           cell: { row, col },
           digit,
         });
 
-        const completed = getCompletedUnitCells(updatedBoard, row, col);
+        const completed = getCompletedUnitCells(result.updatedBoard, row, col);
         if (completed.size > 0) {
           setCompletedUnitCells(completed);
           setTimeout(() => setCompletedUnitCells(new Set()), 650);
         }
 
-        if (isBoardCompleted(updatedBoard, puzzle.solutionGrid)) {
-          setIsActive(false);
-          setShowResult(true);
-          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'puzzle_completed');
+        if (result.completed) {
+          finishSolo(result.score, result.outcome);
         }
       } else {
-        setMistakes((m) => m + 1);
+        mistakesRef.current += 1;
+        setMistakes(mistakesRef.current);
         eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'mistake_incurred', {
           cell: { row, col },
           digit,
         });
       }
     },
-    [puzzle, isActive, board],
+    [puzzle, isActive, board, tier, finishSolo],
   );
 
   const handleCellSelect = useCallback(
@@ -221,41 +281,10 @@ export const SoloGameView: React.FC = () => {
       // Value placement is only valid for a single active cell
       if (effectiveCells.length === 1) {
         const { row, col } = cellCoord(effectiveCells[0]);
-        const cell = board[row][col];
-        if (cell.isGiven) return;
-
-        const isCorrect = puzzle.solutionGrid[row][col] === digit;
-        setHistory((prev) => [...prev, cloneBoard(board)]);
-        const updatedBoard = commitDigitToBoard(board, row, col, digit, isCorrect);
-        setBoard(updatedBoard);
-
-        if (isCorrect) {
-          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'digit_placed', {
-            cell: { row, col },
-            digit,
-          });
-
-          const completed = getCompletedUnitCells(updatedBoard, row, col);
-          if (completed.size > 0) {
-            setCompletedUnitCells(completed);
-            setTimeout(() => setCompletedUnitCells(new Set()), 650);
-          }
-
-          if (isBoardCompleted(updatedBoard, puzzle.solutionGrid)) {
-            setIsActive(false);
-            setShowResult(true);
-            eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'puzzle_completed');
-          }
-        } else {
-          setMistakes((m) => m + 1);
-          eventRecorder.recordEvent(matchIdRef.current, 'solo_player', 'mistake_incurred', {
-            cell: { row, col },
-            digit,
-          });
-        }
+        applyDigitToCell(row, col, digit, false);
       }
     },
-    [inputErgo, puzzle, isActive, board, inputMode],
+    [inputErgo, puzzle, isActive, board, inputMode, applyDigitToCell],
   );
 
   // ── Erase (single or batch) ────────────────────────────────────────────
@@ -376,7 +405,8 @@ export const SoloGameView: React.FC = () => {
     const nextDeduction = validation.deductionLog[0];
 
     if (nextDeduction) {
-      setHintsUsed((h) => h + 1);
+      hintsUsedRef.current += 1;
+      setHintsUsed(hintsUsedRef.current);
       setHintStage(1);
       const staged = createStagedHint(nextDeduction, 1);
       setCurrentHint(staged);
@@ -395,13 +425,16 @@ export const SoloGameView: React.FC = () => {
     setHintStage((s) => (s + 1) as 2 | 3);
   };
 
+  const currentTierRecord = records.tiers[tier];
+  const hasAnyRecord = ALL_TIERS.some((d) => records.tiers[d].totalSolves > 0);
+
   return (
     <div className="zimm-workspace">
       {/* Left Column: Inline Difficulty Tabs + Stats + 9x9 Grid */}
       <div className="zimm-board-col">
         <div className="zimm-board-meta">
           <div className="zimm-difficulty" role="group" aria-label={t.common.difficulty}>
-            {(['beginner', 'intermediate', 'advanced', 'expert'] as DifficultyTier[]).map((d) => (
+            {ALL_TIERS.map((d) => (
               <button
                 key={d}
                 type="button"
@@ -422,6 +455,14 @@ export const SoloGameView: React.FC = () => {
               </span>
             </div>
             <MatchTimer seconds={elapsedSeconds} />
+            <div className="zimm-stat">
+              <span className="zimm-stat__label">{t.soloScore.bestLabel}</span>
+              <span className="zimm-stat__value">
+                {currentTierRecord.bestScore !== null
+                  ? currentTierRecord.bestScore.toLocaleString()
+                  : '—'}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -467,6 +508,45 @@ export const SoloGameView: React.FC = () => {
           remainingDigits={remainingDigits}
           paintDigit={inputErgo.paintDigit}
         />
+
+        <section className="zimm-solo-records" aria-label={t.soloScore.recordsTitle}>
+          <h3 className="zimm-solo-records__title">{t.soloScore.recordsTitle}</h3>
+          {storageError && (
+            <p className="zimm-solo-records__empty" role="status">
+              {t.soloScore.recordsStorageError}
+            </p>
+          )}
+          {!hasAnyRecord ? (
+            <p className="zimm-solo-records__empty">{t.soloScore.recordsEmpty}</p>
+          ) : (
+            <div className="zimm-solo-records__list">
+              {ALL_TIERS.map((d) => {
+                const rec = records.tiers[d];
+                return (
+                  <div
+                    key={d}
+                    className={`zimm-solo-records__row ${
+                      d === tier ? 'zimm-solo-records__row--active' : ''
+                    }`}
+                  >
+                    <span className="zimm-solo-records__tier">{t.difficulties[d]}</span>
+                    <span className="zimm-solo-records__metric">
+                      {rec.bestScore !== null ? rec.bestScore.toLocaleString() : '—'}
+                    </span>
+                    <span className="zimm-solo-records__meta">
+                      {rec.fastestTimeSeconds !== null
+                        ? `${t.soloScore.fastestTime}: ${formatRecordTime(rec.fastestTimeSeconds)}`
+                        : '—'}
+                      {rec.currentCleanStreak > 0
+                        ? ` · ${t.soloScore.cleanStreak}: ${rec.currentCleanStreak}`
+                        : ''}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
       <HintModal
@@ -477,29 +557,10 @@ export const SoloGameView: React.FC = () => {
         hintsRemaining={3 - hintsUsed}
       />
 
-      {showResult && puzzle && (
-        <MatchResultModal
-          deltaA={{
-            playerId: 'solo_player',
-            outcome: 'win',
-            baseEloDelta: 0,
-            taxPaid: 0,
-            spikeCompensation: 0,
-            netDelta: 0,
-            newRating: 1200,
-            performance: {
-              rawSpeedSeconds: elapsedSeconds,
-              expectedBenchmarkSeconds: puzzle.expectedBenchmarkSeconds,
-              mistakeMultiplier: 1 + mistakes * 0.05,
-              hintMultiplier: 1 + hintsUsed * 0.15,
-              effectiveSolveTimeSeconds:
-                elapsedSeconds * (1 + mistakes * 0.05) * (1 + hintsUsed * 0.15),
-              normalizedPerformance:
-                puzzle.expectedBenchmarkSeconds /
-                Math.max(1, elapsedSeconds * (1 + mistakes * 0.05) * (1 + hintsUsed * 0.15)),
-            },
-          }}
-          isHeadToHead={false}
+      {showResult && soloResult && (
+        <SoloResultModal
+          scoreResult={soloResult.score}
+          recordOutcome={soloResult.outcome}
           onPlayAgain={() => startNewGame(tier)}
           onClose={() => setShowResult(false)}
         />

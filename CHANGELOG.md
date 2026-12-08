@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Solo Scoring & Personal Records (`feat/solo-scoring`):**
+  - Pure Solo Play scoring module (`src/scoring/soloScore.ts`, `src/scoring/config.ts`) computing a `0–10,000` score from difficulty base points (`1,000` / `2,000` / `3,500` / `5,000`), clamped speed factor (`[0.25, 4/3]`) via `calculatePerformance`, and a `1.5×` clean-solve bonus when mistakes and hints are both zero, without modifying any competitive rating state.
+  - Versioned localStorage personal records store (`src/scoring/recordStore.ts`) tracking per-tier best score, fastest raw solve time, clean solves, total solves, current clean streak, and a 50-entry bounded history with safe fallback on corrupt or incompatible schemas.
+  - Dedicated `SoloResultModal` (`src/ui/SoloResultModal.tsx`) displaying the focal score, breakdown, and quiet personal-best reveal, plus current-tier best in the Solo stats row and a compact per-tier records list in `SoloGameView`.
+  - English and Yorùbá translations, glossary entries (`Score`, `Personal Best`, `Clean Bonus`, `Clean Streak`), and a plain-language Solo scoring section in `HowToPlayModal`.
 - **Input Ergonomics & Speed Controls (`feat/input-ergonomics`):**
   - Multi-cell selection (`selectedCells: Set<number>`) alongside primary focus (`activeCell: number | null`) supporting Shift+Click rectangular extension, Ctrl/Cmd+Click toggling, pointer drag selection, and `Escape` to clear.
   - Atomic batch note toggling (`batchToggleNote`) and batch erase (`batchEraseCells`) recorded as single undoable history snapshots.
