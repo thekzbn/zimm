@@ -42,7 +42,14 @@ Zimm is a competitive Sudoku platform where players solve different puzzles cali
 
 ```
 zimm/
-├── docs/                      # Comprehensive technical and community documentation
+├── AGENTS.md                  # Agent and contributor instructions (CLAUDE.md imports it)
+├── CHANGELOG.md
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── WRITING.md                 # Shared writing guide
+├── .github/                   # Pull request and issue templates
+├── docs/                      # Technical references
 │   ├── ARCHITECTURE.md
 │   ├── TIMELY_TECHNICAL_REFERENCE.md
 │   ├── ENDGAME_TECHNICAL_REFERENCE.md
@@ -50,11 +57,7 @@ zimm/
 │   ├── MAINTAINER_RESERVE_POOL.md
 │   ├── FAIR_PLAY_AND_INTEGRITY.md
 │   ├── LOCALIZATION_GLOSSARY.md
-│   ├── THEME_AND_ACCESSIBILITY.md
-│   ├── CONTRIBUTING.md
-│   ├── SECURITY.md
-│   ├── CODE_OF_CONDUCT.md
-│   └── CHANGELOG.md
+│   └── THEME_AND_ACCESSIBILITY.md
 ├── src/
 │   ├── timely/                # Puzzle Engine (internal engineering name)
 │   │   ├── types.ts           # Grid, deduction, profile contracts
