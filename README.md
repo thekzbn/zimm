@@ -9,7 +9,7 @@ Licensed under the **GNU Affero General Public License version 3 (AGPLv3)**.
 ## Repository and Deployment Status
 
 - **Source Repository:** Public open-source repository.
-- **App Deployment Status:** **Not deployed**. In accordance with release safety rules, repository visibility is strictly separate from deployment. No deployment or public launch occurs without the owner's explicit approval.
+- **App Deployment Status:** **Live** at [zimm.thekzbn.name.ng](https://zimm.thekzbn.name.ng), deployed with the owner's explicit approval. Repository visibility and deployment remain separate decisions under the release safety rules.
 
 ---
 
