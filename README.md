@@ -45,7 +45,7 @@ Licensed under the **GNU Affero General Public License version 3 (AGPLv3)**.
 ### Local Installation
 ```bash
 # Clone the repository
-git clone https://github.com/<owner>/zimm.git
+git clone https://github.com/thekzbn/zimm.git
 cd zimm
 
 # Install dependencies
@@ -59,9 +59,9 @@ bun dev
 
 ### Running Tests and Production Build
 ```bash
-# Run automated test suite (39 tests across 13 test suites)
+# Run the Vitest suite
 npm test
-# or: bun test
+# or: bun run test
 
 # Run production build check
 npm run build
@@ -79,13 +79,14 @@ npm run build
 - [Fair Play and Integrity Policy](docs/FAIR_PLAY_AND_INTEGRITY.md)
 - [Localization Glossary (English & Yorùbá)](docs/LOCALIZATION_GLOSSARY.md)
 - [Theme & Accessibility Guide](docs/THEME_AND_ACCESSIBILITY.md)
-- [Contributing Guidelines](docs/CONTRIBUTING.md)
-- [Security Policy](docs/SECURITY.md)
-- [Code of Conduct](docs/CODE_OF_CONDUCT.md)
-- [Changelog](docs/CHANGELOG.md)
+- [Contributing Guidelines](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Changelog](CHANGELOG.md)
+- [Writing Guide](WRITING.md)
 
 ---
 
 ## Contact
 
-Maintainer contact: `thekzbn@proton.me` or via [https://thekzbn.name.ng](https://thekzbn.name.ng).
+Maintainer contact: `thekzbn@proton.me` or via [https://thekzbn.name.ng](https://thekzbn.name.ng). Report security problems privately as described in [SECURITY.md](SECURITY.md).

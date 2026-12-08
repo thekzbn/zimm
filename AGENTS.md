@@ -1,14 +1,43 @@
 # AGENTS.md
 
-This document guides automated agents, AI assistants, and contributors working on **Zimm**.
+Instructions for AI agents and contributors working on **Zimm**. `CLAUDE.md` imports this file, so edit this one only.
 
-## Mandatory Documentation Rule
+## What this project is
 
-Every change MUST update relevant documentation accordingly. If a change has no relevant documentation impact, state that in the PR and explain why.
+Zimm is a competitive, open-source Sudoku platform where players solve different puzzles matched by verified difficulty, so results reflect solving ability rather than memorisation. It has solo, live head-to-head and async head-to-head modes.
 
-Apply this rule to every change in this repository and all future changes. Do not create meaningless documentation edits when there is no relevant documentation impact. Update technical references, source maps, line ranges, test guides, configuration documentation, and user guides whenever implementation details change.
+## Documentation rule
 
----
+Every change updates the documentation it affects: the README, technical references, setup steps, the changelog and these agent instructions. If a change has no documentation impact, say so in the pull request and explain why. Do not make filler documentation edits to satisfy this rule.
+
+Update technical references, source maps, line ranges, test guides, configuration documentation and user guides whenever implementation details change.
+
+## Commit and pull request format
+
+Every commit and pull request uses this format:
+
+```text
+<type>(<scope>): <short outcome summary>
+
+Why this change was made:
+<One or two paragraphs: the problem, root cause or request, and what the change achieves for the user or the project.>
+
+Changes made:
+<One sentence on the approach.>
+- <What changed and why> ([+] path/to/added-file)
+- <What changed and why> ([:] path/to/changed-file)
+- <What changed and why> ([-] path/to/removed-file)
+```
+
+`[+]` marks an added file, `[:]` a changed file and `[-]` a removed file. Each item says what changed and why, not just the path.
+
+Types: `feat` (new capability), `fix` (bug fix), `docs` (documentation only), `style` (visual or formatting changes with no behaviour change), `refactor` (code changes with no behaviour change), `test` (tests only), `ci` (workflows and automation), `chore` (tooling and maintenance).
+
+Pull requests use the same headings, plus a **Verification** section that lists exactly what was run and what was checked by hand.
+
+## Writing rules
+
+Follow [WRITING.md](WRITING.md) for all prose: docs, commit messages and pull requests. Player-facing copy also follows the design rules below. Never use em dashes.
 
 ## Architectural Principles and Quality Bar
 
@@ -22,10 +51,10 @@ Apply this rule to every change in this repository and all future changes. Do no
   - Tamarillo: `#a61b19`
   - Zeus: `#211914`
   Both light and dark modes are compulsory with verified contrast ratios. Any additional neutral colors must be documented.
+- **Pencil Notes:** Every square has independent scratch candidate digits that can be added, toggled, edited and cleared. Notes are strictly isolated from committed moves, mistakes, hints and ratings.
+- **Hints:** At most 3 per head-to-head match, staged as Nudge, Technique, Placement. Each hint applies a perceptible difficulty-adjusted performance penalty before the Elo calculation.
 - **Localization:** Launch locales are English (`en`) and Yoruba (`yo`). All interface text, system messages, and help content must be localized with accurate Yoruba orthography and tone marks. Keep glossary terms aligned.
 - **Licensing:** The project is licensed under the GNU Affero General Public License version 3 (AGPLv3).
-
----
 
 ## Design and Interface Guidelines (Think Skill)
 
@@ -38,10 +67,19 @@ Before changing or adding to the interface:
 - Ensure full keyboard accessibility (arrow navigation, number keys, note toggle, delete/erase) and screen-reader accessibility.
 - Preserve loading, empty, error, and completed states.
 
----
+## How to verify a change
 
-## Repository and Release Safety
+```bash
+bun run test    # or: npm test (Vitest; plain `bun test` uses Bun's own runner)
+bun run build   # or: npm run build
+```
 
-- The repository is public. Do not change repository visibility, attempt to make it private, or create a duplicate.
-- Repository visibility is separate from app deployment. Do not deploy the app or announce a launch without the owner's explicit approval.
-- Work on feature branches and deliver through pull requests. Never commit directly to the default branch.
+Run both before opening a pull request. Keep the code maps in the technical references (exact file paths and line ranges) in step with the code.
+
+## Repository and release safety
+
+- Work on a branch and deliver through a pull request. Do not commit directly to `main`.
+- Do not force-push or rewrite history that has already been pushed.
+- Do not change repository visibility or create duplicate repositories.
+- Do not deploy, publish a release or announce a launch without the owner's explicit approval.
+- Repository visibility is separate from app deployment. The app is not deployed; see the README for the current status.
